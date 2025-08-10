@@ -1,0 +1,18 @@
+ .env.local:
+
+ini
+Copy
+Edit
+ORIGIN=https://your-domain.vercel.app
+RP_ID=your-domain.vercel.app
+RP_NAME=Nei’Lissia
+SESSION_SECRET=replace-with-64+char-secret
+ALLOWED_USER_ID=daughter
+
+UPSTASH_REDIS_REST_URL=...
+UPSTASH_REDIS_REST_TOKEN=...
+
+LLM_PROVIDER=openai   # or anthropic | google
+OPENAI_API_KEY=...
+ANTHROPIC_API_KEY=...
+GOOGLE_API_KEY=...

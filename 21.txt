@@ -1,0 +1,110 @@
+app/page.tsx (soft gradient + pill tabs + chat using persona)
+tsx
+
+"use client";
+import RegisterSW from "./(pwa)/register-sw";
+import { useEffect, useState } from "react";
+import BettySettings from "./(components)/BettySettings";
+import { DEFAULT_PERSONA, Persona } from "@/lib/persona";
+
+const c = { t:"#27C4B8", s:"#E6E7EB", p:"#7C62F3", ink:"#0E0E11", glass:"rgba(255,255,255,0.78)" };
+const card: React.CSSProperties = { background:c.glass, backdropFilter:"blur(10px)", border:"1px solid rgba(0,0,0,0.08)", borderRadius:16, padding:16, boxShadow:"0 8px 24px rgba(0,0,0,0.08)" };
+const pill = (active:boolean): React.CSSProperties => ({ padding:"8px 14px", borderRadius:999, border:"1px solid rgba(0,0,0,0.08)", background: active ? c.p : "white", color: active ? "white" : c.ink, fontSize:13, fontWeight:600 });
+
+type ChatMsg = { role:"user"|"assistant"; content:string };
+
+export default function Home() {
+  const [tab, setTab] = useState<"Check-in"|"Rituals"|"Journal"|"Dreams"|"Betty"|"Settings">("Check-in");
+  const [persona, setPersona] = useState<Persona>(() => {
+    const raw = localStorage.getItem("neilissia_persona");
+    return raw ? JSON.parse(raw) : DEFAULT_PERSONA;
+  });
+  useEffect(()=>localStorage.setItem("neilissia_persona", JSON.stringify(persona)), [persona]);
+
+  const [msgs,setMsgs]=useState<ChatMsg[]>([{role:"assistant",content:`Hey love, I’m ${persona.displayName}. Do you want grounding (breath), a boundary script, or a tiny ritual?`}]);
+  const [text,setText]=useState("");
+
+  const send = async () => {
+    if(!text.trim()) return;
+    const body = { messages: [...msgs, { role:"user", content:text.trim() }], persona };
+    setMsgs(prev=>[...prev, { role:"user", content:text.trim() }]);
+    setText("");
+    const res = await fetch("/api/chat",{ method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(body) });
+    const j = await res.json();
+    const reply = j.reply || "…";
+    setMsgs(prev=>[...prev, { role:"assistant", content: reply }]);
+
+    if (persona.tts.enabled) {
+      const u = new SpeechSynthesisUtterance(reply);
+      const v = speechSynthesis.getVoices().find(v=>v.name===persona.tts.voiceName);
+      if (v) u.voice = v;
+      u.rate = persona.tts.rate; u.pitch = persona.tts.pitch; u.volume = persona.tts.volume;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    }
+  };
+
+  return (
+    <div style={{minHeight:"100svh", background:"linear-gradient(135deg,#27C4B8,#E6E7EB 50%,#7C62F3)"}}>
+      <RegisterSW />
+      <div style={{maxWidth:1100, margin:"0 auto", padding:16}}>
+        <header style={{...card, display:"flex", justifyContent:"space-between", alignItems:"center"}}>
+          <div>
+            <div style={{fontSize:24, fontWeight:800}}>Nei’Lissia</div>
+            <div style={{opacity:.75, fontSize:13}}>Soft gradients • pill tabs • private (Face ID)</div>
+          </div>
+          <div style={{display:"flex", gap:8, flexWrap:"wrap"}}>
+            {(["Check-in","Rituals","Journal","Dreams","Betty","Settings"] as const).map(t=>(
+              <button key={t} onClick={()=>setTab(t)} style={pill(tab===t)}>{t}</button>
+            ))}
+          </div>
+        </header>
+
+        <main style={{display:"grid", gap:16, gridTemplateColumns:"repeat(auto-fit,minmax(280px,1fr))", marginTop:16}}>
+          {tab==="Check-in" && <Section title="Check-in">
+            <p style={{marginTop:0}}>How’s your body right now—tense/loose, hot/cool? Name 3 feelings aloud. Water + 6 long exhales.</p>
+          </Section>}
+
+          {tab==="Rituals" && <Section title="Rituals">
+            <ul><li>Morning: water + 5 breaths • name 3 feelings • Two-Yes before commitments</li>
+                <li>Evening: quick rinse • 3 gratitudes • phone DND</li></ul>
+          </Section>}
+
+          {tab==="Journal" && <Section title="Journal to your inner child">
+            <textarea rows={6} placeholder="I hear you. What do you need right now?"
+              style={{width:"100%",border:"1px solid rgba(0,0,0,0.08)",borderRadius:12,padding:10,background:"white"}}/>
+          </Section>}
+
+          {tab==="Dreams" && <Section title="Dreams">
+            <textarea rows={5} placeholder="Fragments are enough. Who/what appeared? How did you feel?"
+              style={{width:"100%",border:"1px solid rgba(0,0,0,0.08)",borderRadius:12,padding:10,background:"white"}}/>
+          </Section>}
+
+          {tab==="Betty" && <Section title={persona.displayName}>
+            <div style={{height:260, overflowY:"auto", background:"white", border:"1px solid rgba(0,0,0,0.05)", borderRadius:12, padding:8, marginBottom:8}}>
+              {msgs.map((m,i)=>(
+                <div key={i} style={{textAlign:m.role==="user"?"right":"left", margin:"6px 0"}}>
+                  <span style={{display:"inline-block", padding:"8px 10px", borderRadius:12, background: m.role==="user" ? c.t : "#F8F8FB", color: m.role==="user"?"white":c.ink}}>
+                    {m.content}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div style={{display:"flex", gap:8}}>
+              <input value={text} onChange={e=>setText(e.target.value)} placeholder={`Tell ${persona.displayName} what’s up…`}
+                style={{flex:1, border:"1px solid rgba(0,0,0,0.08)", borderRadius:12, padding:10, background:"white"}}/>
+              <button onClick={send} style={{border:"none",background:c.p,color:"#fff",borderRadius:12,padding:"10px 14px"}}>Send</button>
+            </div>
+          </Section>}
+
+          {tab==="Settings" && <Section title="Betty Settings">
+            <BettySettings value={persona} onChange={setPersona}/>
+          </Section>}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function Section({ title, children }:{ title:string; children:React.ReactNode }) {
+  return <section style={card}><h2 style={{marginTop:0}}>{title}</h2>{children}</section>;
+}

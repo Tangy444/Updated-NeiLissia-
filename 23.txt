@@ -1,0 +1,13 @@
+README.md (quick start + Vercel)
+md
+Copy
+Edit
+# Nei’Lissia (private PWA)
+
+Personal inner-care app for one person (your daughter). Passkeys + PWA, offline cache (Workbox), and a customizable companion, Betty.
+
+## Setup
+
+1. Clone this repo and install:
+   ```bash
+   npm i

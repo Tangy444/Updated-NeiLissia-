@@ -1,0 +1,35 @@
+
+neilissia
+  app
+    (components)
+      BettySettings.tsx
+    (pwa)
+      register-sw.tsx
+    api
+      chatroute.ts
+      webauthn
+        generate-authentication-optionsroute.ts
+        verify-authenticationroute.ts
+        generate-registration-optionsroute.ts
+        verify-registrationroute.ts
+    loginpage.tsx
+    layout.tsx
+    page.tsx
+  lib
+    kv.ts
+    persona.ts
+    session.ts
+  public
+    icons
+      icon-180.png
+      maskable-512.png
+    offline.html
+    manifest.webmanifest
+    robots.txt
+    sw.js
+  middleware.ts
+  next.config.js
+  package.json
+  tsconfig.json
+  README.md
+

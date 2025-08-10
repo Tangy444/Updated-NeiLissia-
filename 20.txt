@@ -1,0 +1,49 @@
+app/login/page.tsx (register device → Face ID unlock)
+tsx
+
+"use client";
+import { startRegistration, startAuthentication } from "@simplewebauthn/browser";
+import { useState } from "react";
+
+async function postJSON(url: string, data?: any) {
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: data ? JSON.stringify(data) : undefined });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export default function Login() {
+  const [status, setStatus] = useState("Register this iPhone/iPad, then unlock with Face ID.");
+
+  const register = async () => {
+    setStatus("Preparing registration…");
+    const opts = await postJSON("/api/webauthn/generate-registration-options");
+    const att = await startRegistration({ optionsJSON: opts });
+    await postJSON("/api/webauthn/verify-registration", att);
+    setStatus("Registered. Now tap Unlock with Face ID.");
+  };
+  const login = async () => {
+    setStatus("Preparing authentication…");
+    const opts = await postJSON("/api/webauthn/generate-authentication-options");
+    const asse = await startAuthentication({ optionsJSON: opts });
+    await postJSON("/api/webauthn/verify-authentication", asse);
+    window.location.href = "/";
+  };
+
+  return (
+    <div style={{minHeight:"100svh",display:"grid",placeItems:"center",
+      background:"linear-gradient(135deg,#27C4B8,#E6E7EB 50%,#7C62F3)",padding:24}}>
+      <div style={{maxWidth:420,width:"100%",background:"rgba(255,255,255,0.78)",backdropFilter:"blur(10px)",
+        border:"1px solid rgba(0,0,0,0.08)",borderRadius:16,padding:16}}>
+        <h1 style={{margin:0,fontSize:24,fontWeight:800}}>Nei’Lissia</h1>
+        <p style={{opacity:0.75,marginTop:8}}>{status}</p>
+        <div style={{display:"flex",gap:8,marginTop:12}}>
+          <button onClick={register} style={btn}>Register this device</button>
+          <button onClick={login} style={btnPrimary}>Unlock with Face ID</button>
+        </div>
+        <p style={{fontSize:12,opacity:.7,marginTop:10}}>Only your registered device can unlock. Private, no passwords.</p>
+      </div>
+    </div>
+  );
+}
+const btn: React.CSSProperties = {border:"1px solid rgba(0,0,0,0.1)",borderRadius:999,padding:"8px 12px",background:"white"};
+const btnPrimary: React.CSSProperties = {...btn, background:"#7C62F3", color:"#fff", border:"none"};
